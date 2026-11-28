@@ -75,7 +75,10 @@ function scene(t) {
 
 // ---------- Dial ----------
 // A face with no numbers: minute marks, longer ones at the hours and the longest at 12, 3, 6 and 9.
+// Every dial gets its own gradient ids: several can be on the page at once, and one must not paint with another's.
+let dialCount = 0;
 function analogSvg(t) {
+  const id = `dial-${++dialCount}`;
   const marks = Array.from({ length: 60 }, (_, i) => {
     const quarter = i % 15 === 0, hour = i % 5 === 0;
     const [r0, w] = quarter ? [72, 6] : hour ? [78, 4] : [86, 1.6];
@@ -85,11 +88,11 @@ function analogSvg(t) {
   const svg = `
   <svg class="analog" viewBox="-100 -100 200 200" role="img" aria-label="Часы со стрелками">
     <defs>
-      <radialGradient id="face" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3defa"/></radialGradient>
-      <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22e3ff"/><stop offset=".5" stop-color="#9b5cff"/><stop offset="1" stop-color="#ff3ea5"/></linearGradient>
+      <radialGradient id="${id}-face" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3defa"/></radialGradient>
+      <linearGradient id="${id}-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22e3ff"/><stop offset=".5" stop-color="#9b5cff"/><stop offset="1" stop-color="#ff3ea5"/></linearGradient>
     </defs>
-    <circle r="98" fill="url(#rim)"/>
-    <circle r="92" fill="url(#face)"/>
+    <circle r="98" fill="url(#${id}-rim)"/>
+    <circle r="92" fill="url(#${id}-face)"/>
     ${marks}
     <polygon points="0,-70 -7,-60 7,-60" fill="#ff3ea5"/>
     <g transform="rotate(${hourAngle})"><rect x="-5" y="-50" width="10" height="62" rx="5" fill="#14082e"/></g>

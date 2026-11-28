@@ -57,6 +57,9 @@
   .ans .decode { display: block; margin-top: 4px; font-size: .85em; font-weight: 600; opacity: .85; animation: fadeIn .3s ease; }
   .answers:has(.lvl-1) { grid-template-columns: repeat(3, 1fr); }
   .mistakes b { color: var(--lime); }
+  /* Each mistake shows the dial it was about, small, to the left of the words. */
+  .mistakes li { display: flex; align-items: center; gap: 12px; }
+  .mistakes .analog { width: 64px; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .4)); }
   @media (max-width: 480px) {
     .ans .n { display: none; }
     .answers:has(.lvl-1) { grid-template-columns: repeat(2, 1fr); }
@@ -264,7 +267,9 @@ quiz({
   mistake(item, picked) {
     const sub = el('span', 'sub');
     sub.append(el('s', null, picked.text), ` — ${picked.why}`);
-    return ['🕰 Часы показывали ', el('b', null, answerText(item.level, item.t)), item.level === 3 ? ` (${digits24(item.t)})` : '', sub];
+    const text = el('span');
+    text.append('Часы показывали ', el('b', null, answerText(item.level, item.t)), item.level === 3 ? ` (${digits24(item.t)})` : '', sub);
+    return [analogSvg(item.t), text];
   },
 });
 </script>

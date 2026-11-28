@@ -1,0 +1,15 @@
+/* The pictures of shared/clock.js. */
+
+/* The sky of the time of day, with the sun or the moon on its way and what one is busy with by then. */
+.scene { position: relative; height: 84px; border-radius: 18px; overflow: hidden; margin-bottom: 14px; }
+.scene .body { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; }
+.scene .sun { background: radial-gradient(circle, #fff7c2, #ffd23f 60%, #ff9f1c); box-shadow: 0 0 22px 6px rgba(255, 210, 63, .7); }
+/* A crescent: only the inner shadow of the disc is painted. */
+.scene .moon { box-shadow: inset 9px -4px 0 0 #fdf6d8; filter: drop-shadow(0 0 8px rgba(253, 246, 216, .6)); transform: rotate(-20deg); }
+.scene .stars { position: absolute; inset: 0; transition: opacity .3s; }
+.scene .stars i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; }
+.scene .ground { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 26px; }
+/* Bottom centre: the sun and the moon only come that low at the edges. */
+.scene .doing { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); font-size: 1.9rem; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .4)); }
+
+.analog { display: block; width: clamp(170px, 46vw, 230px); height: auto; flex: none; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .45)); }

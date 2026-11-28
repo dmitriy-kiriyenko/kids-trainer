@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What time is it?</title>
+<meta name="theme-color" content="#0b0820">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/style.css">
+<link rel="stylesheet" href="../shared/clock.css">
+<style>
+  .logo { font-size: clamp(2.2rem, 11vw, 4rem); }
+  .rule-item { flex-wrap: wrap; gap: 4px 14px; }
+  .rule-item i { color: var(--muted); }
+
+  .question { min-height: 0; padding: 16px 14px 18px; gap: 14px; }
+  .q-label { margin-bottom: 0; }
+  .time { margin: 0; font-size: clamp(3rem, 15vw, 4.4rem); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; color: var(--yellow); text-shadow: 0 0 18px rgba(255, 210, 63, .45); }
+  .scene { margin-bottom: 0; }
+  .analog { margin: 0 auto; }
+
+  .built {
+    min-height: 62px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 10px;
+    padding: 10px 14px;
+    border-radius: 18px;
+    border: 2px dashed var(--border);
+    font-size: clamp(1.2rem, 5vw, 1.6rem);
+    font-weight: 800;
+    color: var(--cyan);
+  }
+  .built:empty::before { content: 'собирай фразу здесь'; color: var(--muted); font-weight: 400; font-size: 1rem; }
+  .built span { animation: fadeIn .2s ease; }
+  .built.done { border-style: solid; border-color: var(--lime); color: var(--lime); background: rgba(93, 255, 143, .1); }
+  .built.failed { border-style: solid; border-color: rgba(255, 77, 109, .6); color: var(--red); }
+
+  .answers { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .tiles.hours { display: grid; grid-template-columns: repeat(6, 1fr); }
+  .tile {
+    font: inherit;
+    font-size: clamp(1rem, 4.4vw, 1.3rem);
+    font-weight: 800;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 3px solid var(--border);
+    background: rgba(255, 255, 255, .04);
+    color: var(--text);
+    cursor: pointer;
+    transition: transform .12s, background .2s, opacity .2s, border-color .2s;
+    touch-action: manipulation;
+  }
+  .hours .tile { padding: 10px 2px; }
+  .tiles.minutes .tile { border-color: rgba(34, 227, 255, .35); }
+  .tiles.links .tile { border-color: rgba(255, 62, 165, .45); }
+  .tiles.halves .tile { border-color: rgba(255, 210, 63, .45); }
+  .tile:hover:not(:disabled) { border-color: var(--cyan); background: rgba(34, 227, 255, .08); }
+  .tile:active:not(:disabled) { transform: scale(.95); }
+  .tile:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+  .tile:disabled { cursor: default; opacity: .3; }
+  .tile.used { opacity: .15; }
+  .controls { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 4px; }
+  .controls .btn { padding: 12px; font-size: 1.05rem; white-space: nowrap; }
+  .controls .btn:disabled { opacity: .35; cursor: default; filter: none; }
+
+  .mistakes b { color: var(--lime); }
+  @media (max-width: 480px) { .tiles.hours { grid-template-columns: repeat(4, 1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section id="home" class="screen active">
+    <div class="hero">
+      <a class="back" href="../index.html">← Все игры</a>
+      <p class="greeting">Привет, <span data-player></span>! 👋</p>
+      <h1 class="logo"><span class="a">What time</span> <span class="b">is it?</span></h1>
+      <p class="tagline">Время по-английски</p>
+      <button class="btn big" id="startBtn">▶ Начать игру</button>
+    </div>
+
+    <div class="card">
+      <h2>📒 Шпаргалка</h2>
+      <div class="rule">
+        <div class="rule-item"><span><b>past</b> — до половины: сколько минут <b>прошло</b> после этого часа.</span>
+          <i>8:10 → ten past eight · 8:15 → a quarter past eight · 8:30 → half past eight</i></div>
+        <div class="rule-item"><span><b>to</b> — после половины: сколько минут <b>осталось</b> до следующего часа.</span>
+          <i>8:40 → twenty to nine · 8:45 → a quarter to nine · 8:55 → five to nine</i></div>
+        <div class="rule-item"><span>Ровно — <b>o'clock</b>.</span> <i>9:00 → nine o'clock</i></div>
+        <div class="rule-item"><span><b>a.m.</b> — до полудня, <b>p.m.</b> — после. Из часов после 12 вычитай 12.</span>
+          <i>17:40 = 5:40 p.m. → twenty to six p.m.</i></div>
+      </div>
+      <p class="rule-note">10 вопросов: сначала утро, потом вечер в формате 17:40, в конце — часы со стрелками. Собери фразу из кусочков и нажми «Проверить». За каждую верную — 10 баллов.</p>
+    </div>
+  </section>
+</div>
+
+<script src="../shared/results.js"></script>
+<script src="../shared/quiz.js"></script>
+<script src="../shared/clock.js"></script>
+<script>
+// Warm up with the morning, then the evening in the 24-hour form, then the dial with the sky for a.m. or p.m.
+const KINDS = ['am', 'am', 'am', 'am', 'pm', 'pm', 'pm', 'pm', 'dial', 'dial'];
+
+const HOURS = [, 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const MINUTES = { 5: 'five', 10: 'ten', 15: 'a quarter', 20: 'twenty', 25: 'twenty-five', 30: 'half' };
+const LINKS = ['past', 'to', "o'clock"];
+const HALVES = ['a.m.', 'p.m.'];
+const halfWord = t => t.half === 'am' ? 'a.m.' : 'p.m.';
+
+// Every right way to say it, the usual one first: on the hour both "nine o'clock a.m." and "nine a.m." are fine.
+function answers(t) {
+  const half = halfWord(t);
+  if (t.m === 0) return [[HOURS[t.h], "o'clock", half], [HOURS[t.h], half]];
+  if (t.m <= 30) return [[MINUTES[t.m], 'past', HOURS[t.h], half]];
+  return [[MINUTES[60 - t.m], 'to', HOURS[wrap12(t.h + 1)], half]];
+}
+const phrase = t => answers(t)[0].join(' ');
+
+// The time as asked: 24-hour digits before the dial questions.
+const shown = t => `${hours24(t)}:${String(t.m).padStart(2, '0')}`;
+
+function deal() {
+  const seen = [];
+  return KINDS.map(kind => {
+    let t;
+    do {
+      t = randomTime(kind === 'am' ? 'am' : kind === 'pm' ? 'pm' : Math.random() < .5 ? 'am' : 'pm');
+    } while (kind !== 'dial' && t.h === 12 || seen.some(s => s.h === t.h && s.m === t.m));
+    seen.push(t);
+    return { kind, t };
+  });
+}
+
+// ---------- Building the phrase ----------
+let built;
+let board = null;
+
+function play(item, settle) {
+  const picked = [];
+  const check = el('button', 'btn pink', '✔ Проверить');
+  const erase = el('button', 'btn ghost', '⌫ Стереть');
+
+  const redraw = () => {
+    built.replaceChildren(...picked.map(({ text }) => el('span', null, text)));
+    check.disabled = erase.disabled = !picked.length;
+  };
+  const row = (cls, words) => {
+    const node = el('div', `tiles ${cls}`);
+    node.append(...words.map(text => {
+      const btn = el('button', 'tile', text);
+      btn.onclick = () => {
+        btn.disabled = true;
+        btn.classList.add('used');
+        picked.push({ text, btn });
+        redraw();
+      };
+      return btn;
+    }));
+    return node;
+  };
+
+  board = {
+    erase() {
+      const last = picked.pop();
+      if (!last) return;
+      last.btn.disabled = false;
+      last.btn.classList.remove('used');
+      redraw();
+    },
+    check() {
+      if (!picked.length) return;
+      const words = picked.map(p => p.text);
+      const ok = answers(item.t).some(a => a.join(' ') === words.join(' '));
+      board = null;
+      built.classList.add(ok ? 'done' : 'failed');
+      settle(ok, words);
+    },
+  };
+  erase.onclick = board.erase;
+  check.onclick = board.check;
+  redraw();
+
+  const controls = el('div', 'controls');
+  controls.append(erase, check);
+  return [
+    row('minutes', Object.values(MINUTES)),
+    row('links', LINKS),
+    row('hours', HOURS.slice(1)),
+    row('halves', HALVES),
+    controls,
+  ];
+}
+
+// ---------- What went wrong ----------
+function why(item, words) {
+  const { t } = item;
+  const [right] = answers(t);
+  const find = list => words.find(w => list.includes(w));
+  const minute = find(Object.values(MINUTES)), link = find(LINKS), hour = find(HOURS), half = find(HALVES);
+  const reasons = [];
+
+  if (t.m === 0) {
+    if (minute || link && link !== "o'clock") reasons.push(`Ровно — без минут, только час и o'clock: ${HOURS[t.h]} o'clock.`);
+    if (hour && hour !== HOURS[t.h]) reasons.push(`Час — ${t.h}, это ${HOURS[t.h]}.`);
+  } else {
+    const first = t.m <= 30;
+    const left = 60 - t.m;
+    if (link !== right[1]) reasons.push(first
+      ? `${t.m} минут — первая половина часа: считаем, сколько прошло, — past.`
+      : `${t.m} минут — вторая половина часа: считаем, сколько осталось до следующего часа, — to.`);
+    if (minute !== right[0]) reasons.push(first
+      ? `${t.m} минут — это ${right[0]}.`
+      : `До следующего часа осталось ${left} минут — это ${right[0]}.`);
+    if (hour !== right[2]) reasons.push(first
+      ? `С past называем час, который уже наступил: ${right[2]}.`
+      : `С to называем следующий час: ${right[2]}.`);
+  }
+
+  if (!half) reasons.push('В конце нужно a.m. или p.m.');
+  else if (half !== halfWord(t)) {
+    if (item.kind === 'dial') {
+      const [, emoji, what] = doing(t);
+      reasons.push(`${emoji} ${what[0].toUpperCase() + what.slice(1)} — это ${t.half === 'am' ? 'a.m., до полудня' : 'p.m., после полудня'}.`);
+    } else {
+      reasons.push(t.half === 'am' ? `${shown(t)} — до полудня, значит a.m.` : `${shown(t)} — после полудня, значит p.m.`);
+    }
+  }
+  return reasons.length ? reasons.join(' ') : 'Порядок: минуты → past или to → час → a.m. или p.m.';
+}
+
+// The question as text: 17:40 = 5:40 p.m.
+const asked = item => item.kind === 'dial' ? withHalf(item.t) : item.kind === 'pm' ? `${shown(item.t)} = ${withHalf(item.t)}` : shown(item.t);
+
+quiz({
+  id: 'entime',
+  label: 'Как сказать по-английски?',
+  keys: 'Нажимай кусочки по порядку · <b>Backspace</b> — стереть · <b>Enter</b> — проверить, дальше',
+  deal,
+  question(item) {
+    built = el('div', 'built');
+    const time = item.kind === 'dial' ? [scene(item.t), analogSvg(item.t)] : [el('p', 'time', shown(item.t))];
+    return [...time, built];
+  },
+  play,
+  reveal() {
+    board = null;
+    $('answers').querySelectorAll('button').forEach(btn => btn.disabled = true);
+  },
+  hint: (item, words) => [
+    el('span', 'check', `${asked(item)} → ${phrase(item.t)}`),
+    ...words && !answers(item.t).some(a => a.join(' ') === words.join(' ')) ? [el('span', 'why', why(item, words))] : [],
+  ],
+  mistake(item, words) {
+    const sub = el('span', 'sub');
+    sub.append(el('s', null, words.join(' ')), ` — ${why(item, words)}`);
+    return [`${item.kind === 'dial' ? '🕰 ' : ''}${asked(item)} — `, el('b', null, phrase(item.t)), sub];
+  },
+});
+
+// Registered after the quiz's own keys, so Enter that checks the phrase does not also skip to the next question.
+document.addEventListener('keydown', e => {
+  if (!board || $('dlg').open || !$('game').classList.contains('active')) return;
+  if (e.key === 'Backspace') { e.preventDefault(); board.erase(); }
+  else if (e.key === 'Enter') { e.preventDefault(); board.check(); }
+});
+</script>
+</body>
+</html>

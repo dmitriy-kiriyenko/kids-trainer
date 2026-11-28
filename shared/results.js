@@ -183,7 +183,7 @@ function medalSvg(score, days = 0) {
     ${s.stripe ? `<polyline points="${stripe}" stroke="${s.stripe}" stroke-width="3" fill="none"/>` : ''}`;
 
   return `
-  <svg class="medal medal-${tier}" viewBox="0 0 100 120" aria-hidden="true">
+  <svg class="medal medal-${tier}${days >= WEB_FROM ? ' medal-webbed' : ''}" viewBox="0 0 100 120" aria-hidden="true">
     <defs>
       <linearGradient id="${id}-ribbon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.ribbon[0]}"/><stop offset="1" stop-color="${s.ribbon[1]}"/></linearGradient>
       <radialGradient id="${id}-disc" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${light}"/><stop offset=".55" stop-color="${mid}"/><stop offset="1" stop-color="${dark}"/></radialGradient>

@@ -81,6 +81,10 @@
   @keyframes twinkle { 0%, 100% { opacity: .2; transform: scale(.5); } 50% { opacity: 1; transform: scale(1.15); } }
   @keyframes glow { 50% { filter: drop-shadow(0 0 16px rgba(255, 62, 165, .9)); } }
   @media (prefers-reduced-motion: reduce) { .medal, .medal * { animation: none !important; } }
+  /* Under cobwebs a medal stops shining: no glow, no sparkles, rays stand still and dim. Only the spider moves. */
+  .medal.medal-webbed { filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .45)); animation: none; }
+  .medal-webbed .medal-sparkles { display: none; }
+  .medal-webbed .medal-rays { animation: none; opacity: .25; }
   /* The medal's age shows to its left while it is hovered, inside the card so the next card can't cover it. */
   .medal-wrap { position: relative; display: block; width: 100%; }
   .medal-wrap[data-tip]:hover::after {

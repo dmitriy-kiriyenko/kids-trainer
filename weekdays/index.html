@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Days of the Week</title>
+<meta name="theme-color" content="#0b0820">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/style.css">
+<link rel="stylesheet" href="../shared/calendar.css">
+<style>
+  .logo { font-size: clamp(2.4rem, 12vw, 4.2rem); }
+  .rule { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .rule-item { padding: 10px 12px; gap: 10px; }
+  .rule-item .icon { font-size: 1.4rem; }
+  .rule-item small { display: block; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section id="home" class="screen active">
+    <div class="hero">
+      <a class="back" href="../index.html">← Все игры</a>
+      <p class="greeting">Привет, <span data-player></span>! 👋</p>
+      <h1 class="logo"><span class="a">Days</span> <span class="b">of the Week</span></h1>
+      <p class="tagline">Дни недели по-английски</p>
+      <button class="btn big" id="startBtn">▶ Начать игру</button>
+    </div>
+
+    <div class="card">
+      <h2>📒 Шпаргалка</h2>
+      <div class="rule" id="cheatSheet"></div>
+      <p class="rule-note">10 вопросов по-английски. Непонятно? Наведи на «?» — вопрос перевернётся на русский. За каждый верный ответ — 10 баллов. Дни недели по-английски всегда пишутся с заглавной буквы. Считаем, как у нас: первый день — понедельник (в Америке календарь начинается с воскресенья).</p>
+    </div>
+  </section>
+</div>
+
+<script src="../shared/results.js"></script>
+<script src="../shared/quiz.js"></script>
+<script src="../shared/calendar.js"></script>
+<script>
+// [english, russian, russian after «после», after «перед», emoji, where the name comes from];
+// the abbreviation is the first three letters.
+const DAYS = [
+  ['Monday', 'понедельник', 'понедельника', 'понедельником', '🌙', 'день Луны'],
+  ['Tuesday', 'вторник', 'вторника', 'вторником', '⚔️', 'день бога Тюра'],
+  ['Wednesday', 'среда', 'среды', 'средой', '🐫', 'день бога Одина'],
+  ['Thursday', 'четверг', 'четверга', 'четвергом', '⚡', 'день Тора'],
+  ['Friday', 'пятница', 'пятницы', 'пятницей', '🎉', 'день богини Фригг'],
+  ['Saturday', 'суббота', 'субботы', 'субботой', '🪐', 'день Сатурна'],
+  ['Sunday', 'воскресенье', 'воскресенья', 'воскресеньем', '☀️', 'день Солнца'],
+].map(([en, ru, after, before, emoji, origin]) => ({ en, ru, after, before, emoji, origin, abbr: en.slice(0, 3) }));
+
+const at = i => DAYS[(i + 7) % 7];
+const capital = s => s[0].toUpperCase() + s.slice(1);
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'];
+const ORDINALS_RU = ['первый', 'второй', 'третий', 'четвёртый', 'пятый', 'шестой', 'седьмой'];
+
+// Days easy to mix up: the two T days and the two S days.
+const LOOKALIKES = [[1, 3], [5, 6]];
+const traps = i => [i - 1, i + 1].map(j => (j + 7) % 7).concat(LOOKALIKES.filter(g => g.includes(i)).flat());
+
+const ASK = {
+  ru: i => ({ ru: `${DAYS[i].emoji} ${capital(DAYS[i].ru)}` }),
+  number: i => Math.random() < .5
+    ? { en: `Which day is number ${i + 1} in the week?`, ru: `Какой день недели под номером ${i + 1}?` }
+    : { en: `What is the ${ORDINALS[i]} day of the week?`, ru: `Какой день недели ${ORDINALS_RU[i]} по счёту?` },
+  abbr: i => ({ en: `Which day is «${DAYS[i].abbr}» short for?`, ru: `Какой день сокращают как «${DAYS[i].abbr}»?` }),
+  after: i => Math.random() < .5
+    ? { en: `Which day comes after ${at(i - 1).en}?`, ru: `Какой день идёт после ${at(i - 1).after}?` }
+    : { en: `If today is ${at(i - 1).en}, what day is tomorrow?`, ru: `Если сегодня ${at(i - 1).ru}, какой день будет завтра?` },
+  before: i => Math.random() < .5
+    ? { en: `Which day comes before ${at(i + 1).en}?`, ru: `Какой день идёт перед ${at(i + 1).before}?` }
+    : { en: `If today is ${at(i + 1).en}, what day was yesterday?`, ru: `Если сегодня ${at(i + 1).ru}, какой день был вчера?` },
+};
+
+// [english, russian, day number from Monday, a note shown with the answer].
+const FACTS = [
+  ['What is the first day of the weekend?', 'Какой первый день выходных?', 6],
+  ['What is the last day of the weekend?', 'Какой последний день выходных?', 7],
+  ['On which day does the school week start?', 'С какого дня начинается учебная неделя?', 1],
+  ['What is the last school day of the week?', 'Какой последний учебный день недели?', 5, '🎉 Ура, впереди выходные!'],
+  ['Which day is in the middle of the week?', 'Какой день в середине недели?', 3, 'Wednesday читается «уэнздэй» — первая d не слышна.'],
+  ['Which day is named after the Sun?', 'Какой день назван в честь Солнца?', 7, '☀️ Sun + day = Sunday.'],
+  ['Which day is named after the Moon?', 'Какой день назван в честь Луны?', 1, '🌙 Moon day → Monday.'],
+  ['Which day is named after the planet Saturn?', 'Какой день назван в честь планеты Сатурн?', 6, '🪐 Saturn day → Saturday.'],
+  ['Which day is named after Thor, the god of thunder?', 'Какой день назван в честь Тора, бога грома?', 4, '⚡ Thor\'s day → Thursday.'],
+  ['In American calendars, which day comes first?', 'Какой день стоит первым в американском календаре?', 7, 'В Америке неделя в календаре начинается с воскресенья.'],
+  ['Which day has a Russian name that means «the second»?', 'У какого дня русское название значит «второй»?', 2, 'Вторник — второй день недели.'],
+  ['Which day has a Russian name that means «the fifth»?', 'У какого дня русское название значит «пятый»?', 5, 'Пятница — пятый день недели.'],
+].map(([en, ru, n, note]) => ({ en, ru, answer: n - 1, note }));
+
+const egg = () => ({ en: 'Which day does Garfield hate?', ru: 'Какой день терпеть не может кот Гарфилд?', answer: 0, note: '😾 «I hate Mondays!» — любимая фраза Гарфилда.' });
+
+$('cheatSheet').replaceChildren(...DAYS.map((d, i) => {
+  const row = el('div', 'rule-item');
+  const text = el('span');
+  text.append(el('b', null, d.en), el('small', null, `${i + 1} · ${d.ru} · ${d.abbr}`), el('small', null, d.origin));
+  row.append(el('span', 'icon', d.emoji), text);
+  return row;
+}));
+
+calendarQuiz({
+  id: 'weekdays',
+  units: DAYS,
+  kinds: ['ru', 'ru', 'number', 'number', 'abbr', 'abbr', 'after', 'before', 'fact', 'fact'],
+  ask: ASK,
+  facts: FACTS,
+  egg,
+  traps,
+  why: d => `${d.en} — ${d.ru}, ${DAYS.indexOf(d) + 1}-й день недели.`,
+});
+</script>
+</body>
+</html>

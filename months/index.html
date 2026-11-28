@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Months</title>
+<meta name="theme-color" content="#0b0820">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/style.css">
+<link rel="stylesheet" href="../shared/calendar.css">
+<style>
+  .logo { font-size: clamp(2.4rem, 12vw, 4.2rem); }
+  .rule { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .rule-item { padding: 10px 12px; gap: 10px; }
+  .rule-item .icon { font-size: 1.4rem; }
+  .rule-item small { display: block; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section id="home" class="screen active">
+    <div class="hero">
+      <a class="back" href="../index.html">← Все игры</a>
+      <p class="greeting">Привет, <span data-player></span>! 👋</p>
+      <h1 class="logo"><span class="a">Months</span> <span class="b">of the Year</span></h1>
+      <p class="tagline">Месяцы по-английски</p>
+      <button class="btn big" id="startBtn">▶ Начать игру</button>
+    </div>
+
+    <div class="card">
+      <h2>📒 Шпаргалка</h2>
+      <div class="rule" id="cheatSheet"></div>
+      <p class="rule-note">10 вопросов по-английски. Непонятно? Наведи на «?» — вопрос перевернётся на русский. За каждый верный ответ — 10 баллов. Английские месяцы всегда пишутся с заглавной буквы.</p>
+    </div>
+  </section>
+</div>
+
+<script src="../shared/results.js"></script>
+<script src="../shared/quiz.js"></script>
+<script src="../shared/calendar.js"></script>
+<script>
+// [english, russian, russian after «после», after «перед», emoji]; the abbreviation is the first three letters.
+const MONTHS = [
+  ['January', 'январь', 'января', 'январём', '❄️'],
+  ['February', 'февраль', 'февраля', 'февралём', '🌨️'],
+  ['March', 'март', 'марта', 'мартом', '🌷'],
+  ['April', 'апрель', 'апреля', 'апрелем', '🎂'],
+  ['May', 'май', 'мая', 'маем', '🌸'],
+  ['June', 'июнь', 'июня', 'июнем', '🏖️'],
+  ['July', 'июль', 'июля', 'июлем', '🍉'],
+  ['August', 'август', 'августа', 'августом', '⛵'],
+  ['September', 'сентябрь', 'сентября', 'сентябрём', '🎒'],
+  ['October', 'октябрь', 'октября', 'октябрём', '🎃'],
+  ['November', 'ноябрь', 'ноября', 'ноябрём', '🍂'],
+  ['December', 'декабрь', 'декабря', 'декабрём', '🎄'],
+].map(([en, ru, after, before, emoji]) => ({ en, ru, after, before, emoji, abbr: en.slice(0, 3) }));
+
+const at = i => MONTHS[(i + 12) % 12];
+const capital = s => s[0].toUpperCase() + s.slice(1);
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
+const ORDINALS_RU = ['первый', 'второй', 'третий', 'четвёртый', 'пятый', 'шестой', 'седьмой', 'восьмой', 'девятый', 'десятый', 'одиннадцатый', 'двенадцатый'];
+
+// Months that look or sound alike: January and June, March and May, the -ember ones.
+const LOOKALIKES = [[0, 5, 6], [2, 4], [3, 7], [5, 6], [8, 9, 10, 11]];
+const traps = i => [i - 1, i + 1].map(j => (j + 12) % 12).concat(LOOKALIKES.filter(g => g.includes(i)).flat());
+
+const ASK = {
+  ru: i => ({ ru: `${MONTHS[i].emoji} ${capital(MONTHS[i].ru)}` }),
+  number: i => Math.random() < .5
+    ? { en: `Which month is number ${i + 1}?`, ru: `Какой месяц под номером ${i + 1}?` }
+    : { en: `What is the ${ORDINALS[i]} month of the year?`, ru: `Какой месяц ${ORDINALS_RU[i]} по счёту?` },
+  // May is too short to be cut, so it is asked as the month before June.
+  abbr: i => i === 4 ? ASK.before(i) : { en: `Which month is «${MONTHS[i].abbr}» short for?`, ru: `Какой месяц сокращают как «${MONTHS[i].abbr}»?` },
+  after: i => ({ en: `Which month comes after ${at(i - 1).en}?`, ru: `Какой месяц идёт после ${at(i - 1).after}?` }),
+  before: i => ({ en: `Which month comes before ${at(i + 1).en}?`, ru: `Какой месяц идёт перед ${at(i + 1).before}?` }),
+};
+
+// [english, russian, month number, a note shown with the answer].
+const FACTS = [
+  ['When do the summer holidays start?', 'С какого месяца начинаются летние каникулы?', 6, '🏖️ Лето начинается 1 июня!'],
+  ['In which month do the summer holidays end?', 'В каком месяце заканчиваются летние каникулы?', 8],
+  ['In which month do we go back to school?', 'В каком месяце мы возвращаемся в школу?', 9, '🎒 1 сентября — День знаний.'],
+  ['In which month is New Year\'s Day?', 'В каком месяце первый день Нового года?', 1, '🎆 1 января.'],
+  ['Which month is the shortest?', 'Какой месяц самый короткий?', 2, 'В феврале всего 28 дней, а раз в четыре года — 29.'],
+  ['In which month is Halloween?', 'В каком месяце Хэллоуин?', 10, '🎃 31 октября.'],
+  ['What is the first month of spring?', 'Какой месяц — первый месяц весны?', 3],
+  ['What is the first month of winter?', 'Какой месяц — первый месяц зимы?', 12],
+  ['What is the last month of summer?', 'Какой месяц — последний месяц лета?', 8],
+  ['What is the last month of the year?', 'Какой месяц последний в году?', 12],
+  ['In which month is Valentine\'s Day?', 'В каком месяце День святого Валентина?', 2, '💘 14 февраля.'],
+  ['In which month is Victory Day?', 'В каком месяце День Победы?', 5, '9 мая.'],
+  ['In which month is Christmas in England?', 'В каком месяце Рождество в Англии?', 12, '🎄 25 декабря.'],
+].map(([en, ru, n, note]) => ({ en, ru, answer: n - 1, note }));
+
+const egg = () => ({ en: 'In which month were you born?', ru: 'В каком месяце ты родился?', answer: 3, note: '🎂 Мы-то знаем! 😉' });
+
+$('cheatSheet').replaceChildren(...MONTHS.map((m, i) => {
+  const row = el('div', 'rule-item');
+  const text = el('span');
+  text.append(el('b', null, m.en), el('small', null, `${i + 1} · ${m.ru} · ${m.abbr}`));
+  row.append(el('span', 'icon', m.emoji), text);
+  return row;
+}));
+
+calendarQuiz({
+  id: 'months',
+  units: MONTHS,
+  kinds: ['ru', 'ru', 'number', 'number', 'abbr', 'abbr', 'after', 'before', 'fact', 'fact'],
+  ask: ASK,
+  facts: FACTS,
+  egg,
+  traps,
+  options: 6,
+  why: m => `${m.en} — ${m.ru}, ${MONTHS.indexOf(m) + 1}-й месяц.`,
+});
+</script>
+</body>
+</html>

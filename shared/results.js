@@ -74,8 +74,106 @@ function gemSvg(id) {
     </g>`;
 }
 
-/** The medal for a score as an SVG string. */
-function medalSvg(score) {
+// ---------- Age ----------
+// A medal gathers dust from its first days and cobwebs from a month on, until the record is matched or beaten again.
+const DUST_FROM = 3, DUST_FULL = 45, WEB_FROM = 30, WEB_FULL = 90, SPIDER_FROM = 60;
+
+/** Whole calendar days from the moment at (ms) to today. */
+function daysSince(at) {
+  return Math.max(0, Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 864e5));
+}
+
+const NUMBER_WORDS = ['', 'один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять', 'десять', 'одиннадцать', 'двенадцать', 'тринадцать'];
+const plural = (n, [one, few, many]) => n % 10 === 1 && n % 100 !== 11 ? one
+  : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many;
+const countWords = (n, forms, feminine) => `${feminine && n === 2 ? 'две' : NUMBER_WORDS[n] ?? n} ${plural(n, forms)}`;
+
+/**
+ * How long ago, in words a child reads easily: «вчера», «десять дней назад», «три недели назад»,
+ * «полтора месяца назад». Days are exact up to two weeks; longer spans round to the nearest unit
+ * (or half of one, said as «полтора»), so the words never lag far behind the real age.
+ */
+function agoText(days) {
+  if (days <= 0) return 'сегодня';
+  if (days === 1) return 'вчера';
+  if (days === 2) return 'позавчера';
+  if (days < 14) return `${countWords(days, ['день', 'дня', 'дней'])} назад`;
+  if (days < 28) return `${countWords(Math.round(days / 7), ['неделю', 'недели', 'недель'], true)} назад`;
+  if (days < 45) return 'месяц назад';
+  const months = Math.round(days / 30.44 * 2) / 2;
+  if (months < 12) {
+    return months === 1.5 ? 'полтора месяца назад' : `${countWords(Math.round(months), ['месяц', 'месяца', 'месяцев'])} назад`;
+  }
+  const years = Math.round(days / 365.25 * 2) / 2;
+  if (years <= 1) return 'год назад';
+  if (years === 1.5) return 'полтора года назад';
+  return `${countWords(Math.round(years), ['год', 'года', 'лет'])} назад`;
+}
+
+const ageShare = (days, from, full) => Math.min(1, Math.max(0, (days - from) / (full - from)));
+
+// Dust settles thicker on top; it covers the ribbon and the disc but lets the metal show through.
+function dustSvg(days) {
+  const dust = ageShare(days, DUST_FROM - 1, DUST_FULL);
+  if (!dust) return '';
+  return `
+    <defs>
+      <clipPath id="medal-dust-clip">
+        <polygon points="18,0 40,0 60,50 44,56"/><polygon points="82,0 60,0 40,50 56,56"/>
+        <circle cx="${MEDAL_CX}" cy="${MEDAL_CY}" r="28"/>
+      </clipPath>
+      <linearGradient id="medal-dust-film" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#b9ad98" stop-opacity=".7"/><stop offset="1" stop-color="#b9ad98" stop-opacity=".3"/>
+      </linearGradient>
+      <filter id="medal-dust-grain">
+        <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7"/>
+        <feColorMatrix values="0 0 0 0 .78  0 0 0 0 .74  0 0 0 0 .66  2.6 0 0 0 -1.05"/>
+      </filter>
+    </defs>
+    <g class="medal-dust" clip-path="url(#medal-dust-clip)">
+      <rect width="100" height="120" fill="url(#medal-dust-film)" opacity="${(dust * .8).toFixed(2)}"/>
+      <rect width="100" height="120" filter="url(#medal-dust-grain)" opacity="${dust.toFixed(2)}"/>
+    </g>`;
+}
+
+// A corner web between the left strap and the disc, growing from a month on; after two months its spider moves in.
+function cobwebSvg(days) {
+  if (days < WEB_FROM) return '';
+  const size = 16 + 14 * ageShare(days, WEB_FROM, WEB_FULL);
+  const [cx, cy] = [22, 50];
+  const at = (r, deg) => [cx + r * Math.cos(deg * Math.PI / 180), cy + r * Math.sin(deg * Math.PI / 180)];
+  const angles = [-10, 18, 45, 72, 100];
+  const spokes = angles.map(a => `M${cx} ${cy} L${pts([at(size, a)])}`);
+  // Each ring sags towards the corner between two spokes.
+  const rings = [.35, .62, .9].map(k => angles.slice(1).map((a, i) => {
+    const [from, to] = [at(size * k, angles[i]), at(size * k, a)];
+    return `M${pts([from])} Q${pts([at(size * k * .78, (angles[i] + a) / 2)])} ${pts([to])}`;
+  }).join(' '));
+  const spider = days < SPIDER_FROM ? '' : `
+    <g class="medal-spider">
+      <line x1="${cx + size * .55}" y1="${cy + size * .55}" x2="${cx + size * .55}" y2="${cy + size * .55 + 14}" stroke="#e8e8f4" stroke-width=".6"/>
+      <g transform="translate(${(cx + size * .55).toFixed(2)} ${(cy + size * .55 + 17).toFixed(2)})" stroke="#1a1a22" stroke-width="1" fill="none">
+        <path d="M-2 -1 l-4 -3 M-2 0 l-5 0 M-2 1 l-4 3 M2 -1 l4 -3 M2 0 l5 0 M2 1 l4 3"/>
+        <ellipse rx="2.6" ry="3.2" fill="#1a1a22" stroke="none"/><circle cy="-3.6" r="1.7" fill="#1a1a22" stroke="none"/>
+      </g>
+    </g>`;
+  return `
+    <g class="medal-web" fill="none" stroke="#eef0ff" stroke-width=".7" stroke-linecap="round" opacity=".85">
+      <path d="${spokes.join(' ')}"/>
+      <path d="${rings.join(' ')}" stroke-width=".55"/>
+    </g>${spider}`;
+}
+
+/** What the medal says about its age when hovered. */
+function medalAgeTip(days) {
+  const got = `Получена ${agoText(days)}`;
+  if (days >= WEB_FROM) return `${got}. 🕸️ Заросла паутиной — повтори рекорд, и она снова заблестит!`;
+  if (days >= DUST_FROM) return `${got}. Покрылась пылью — повтори рекорд, и она снова заблестит!`;
+  return `${got}.`;
+}
+
+/** The medal for a score as an SVG string; days is its age, which shows as dust and cobwebs. */
+function medalSvg(score, days = 0) {
   const tier = resultFor(score).medal;
   const s = MEDAL_STYLES[tier];
   const id = `medal-${tier}`;
@@ -99,5 +197,7 @@ function medalSvg(score) {
     <circle cx="${MEDAL_CX}" cy="${MEDAL_CY}" r="21" fill="none" stroke="${light}" stroke-width="1.5" opacity=".7"/>
     ${s.star ? `<polygon points="${starPoints(13, 5.5)}" fill="${light}" stroke="${dark}" stroke-width="1.2" stroke-linejoin="round"/>` : ''}
     ${s.gem ? gemSvg(id) : ''}
+    ${dustSvg(days)}
+    ${cobwebSvg(days)}
   </svg>`;
 }

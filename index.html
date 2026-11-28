@@ -81,6 +81,18 @@
   @keyframes twinkle { 0%, 100% { opacity: .2; transform: scale(.5); } 50% { opacity: 1; transform: scale(1.15); } }
   @keyframes glow { 50% { filter: drop-shadow(0 0 16px rgba(255, 62, 165, .9)); } }
   @media (prefers-reduced-motion: reduce) { .medal, .medal * { animation: none !important; } }
+  /* The medal's age shows to its left while it is hovered, inside the card so the next card can't cover it. */
+  .medal-wrap { position: relative; display: block; width: 100%; }
+  .medal-wrap[data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute; right: calc(100% + 10px); top: 50%; transform: translateY(-50%);
+    width: max-content; max-width: min(240px, 55vw); padding: 8px 12px; border-radius: 12px;
+    background: #1d1640; border: 1px solid var(--border); box-shadow: 0 6px 18px rgba(0, 0, 0, .5);
+    color: var(--text); font-size: .85rem; font-weight: 600; line-height: 1.35; text-align: left; white-space: normal;
+    pointer-events: none; z-index: 2;
+  }
+  .medal-spider { animation: dangle 3.2s ease-in-out infinite; transform-origin: 0 0; transform-box: view-box; }
+  @keyframes dangle { 50% { transform: translateY(2px); } }
 
   input, button {
     font: inherit;
@@ -235,11 +247,13 @@ function renderBest(card) {
   try { best = JSON.parse(store.get(recordsKey(card.dataset.game)))?.[0]; } catch {}
   const slot = card.querySelector('.best');
   if (typeof best?.score !== 'number') return slot.replaceChildren();
-  slot.innerHTML = medalSvg(best.score);
-  slot.append(Object.assign(document.createElement('b'), { textContent: best.score }));
+  const days = best.at == null ? 0 : daysSince(best.at);
+  const medal = Object.assign(document.createElement('span'), { className: 'medal-wrap', innerHTML: medalSvg(best.score, days) });
+  if (best.at != null) medal.dataset.tip = medalAgeTip(days);
   const time = best.ms == null ? '' : formatTime(best.ms);
-  if (time) slot.append(Object.assign(document.createElement('small'), { textContent: time }));
-  slot.title = `Лучший результат: ${best.score}${time && ` за ${time}`}`;
+  const title = `Лучший результат: ${best.score}${time && ` за ${time}`}`;
+  slot.replaceChildren(medal, Object.assign(document.createElement('b'), { textContent: best.score, title }));
+  if (time) slot.append(Object.assign(document.createElement('small'), { textContent: time, title }));
 }
 
 $('nameForm').onsubmit = e => {

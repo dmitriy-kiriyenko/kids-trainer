@@ -37,16 +37,21 @@ function calendarQuiz(def) {
 
   // Answers repeat only once every unit has come up, and never twice in a row.
   function deal() {
-    const facts = shuffle(def.facts.slice());
     const egg = def.egg && Math.random() < (def.eggChance ?? .35);
+    const all = def.units.map((_, i) => i);
     let items;
     do {
-      const used = new Set();
+      const facts = shuffle(def.facts.slice());
+      // used: answers of the current round. asked: kind:answer pairs, so no question comes up twice word for word.
+      const used = new Set(), asked = new Set();
       const take = answer => { used.add(answer); return answer; };
-      const fresh = () => {
-        const left = def.units.map((_, i) => i).filter(i => !used.has(i));
-        if (!left.length) used.clear();
-        return take(pick(left.length ? left : def.units.map((_, i) => i)));
+      const fresh = kind => {
+        const unasked = all.filter(i => !asked.has(`${kind}:${i}`));
+        if (all.every(i => used.has(i))) used.clear();
+        const left = unasked.filter(i => !used.has(i));
+        const answer = take(pick(left.length ? left : unasked.length ? unasked : all));
+        asked.add(`${kind}:${answer}`);
+        return answer;
       };
       let eggUsed = !egg;
       // Facts first, their answers are fixed; then the other kinds get the months or days left.
@@ -62,7 +67,7 @@ function calendarQuiz(def) {
         return { kind, ...fact, answer: take(fact.answer) };
       }).map(item => {
         if (item.kind === 'fact') return item;
-        const answer = fresh();
+        const answer = fresh(item.kind);
         return { kind: item.kind, answer, ...def.ask[item.kind](answer) };
       });
       items = shuffle(items);

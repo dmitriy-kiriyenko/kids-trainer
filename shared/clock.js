@@ -6,6 +6,7 @@ const wrap12 = h => (h + 11) % 12 + 1;
 const hours24 = t => t.h % 12 + (t.half === 'pm' ? 12 : 0);
 const sameTime = (a, b) => a.h === b.h && a.m === b.m && a.half === b.half;
 const digits = t => `${t.h}:${String(t.m).padStart(2, '0')}`;
+const digits24 = t => `${hours24(t)}:${String(t.m).padStart(2, '0')}`;
 const withHalf = t => `${digits(t)} ${t.half === 'am' ? 'a.m.' : 'p.m.'}`;
 const randomTime = half => ({ h: 1 + Math.floor(Math.random() * 12), m: 5 * Math.floor(Math.random() * 12), half });
 

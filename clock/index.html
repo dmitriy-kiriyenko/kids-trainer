@@ -38,8 +38,6 @@
   .digital .seg { fill: rgba(34, 227, 255, .07); }
   .digital .seg.lit { fill: var(--cyan); filter: drop-shadow(0 0 3px rgba(34, 227, 255, .9)); }
   .digital .dot { fill: var(--cyan); animation: blink 1s steps(2) infinite; }
-  .digital .half { font: 800 13px 'Rubik', sans-serif; fill: rgba(34, 227, 255, .15); }
-  .digital .half.lit { fill: var(--cyan); }
   @keyframes slideIn { from { opacity: 0; transform: translateX(-24px) scale(.8); } }
   @keyframes blink { 50% { opacity: .15; } }
 
@@ -81,7 +79,7 @@
       <div class="rule">
         <div class="rule-item"><span class="icon">👆</span><span><b>Короткая стрелка</b> — часы, <b>длинная</b> — минуты. Каждая цифра на циферблате — это 5 минут.</span></div>
         <div class="rule-item"><span class="icon">🟢</span><span><b>Вопросы 1–4.</b> Просто время: 7:15, 9:20, 3:45.</span></div>
-        <div class="rule-item"><span class="icon">🟡</span><span><b>Вопросы 5–8.</b> a.m. или p.m.? Смотри на небо: <b>a.m.</b> — от полуночи до полудня, <b>p.m.</b> — от полудня до полуночи.</span></div>
+        <div class="rule-item"><span class="icon">🟡</span><span><b>Вопросы 5–8.</b> Стрелки показывают одно и то же дважды в сутки: <b>4:40</b> или <b>16:40</b>? Смотри на небо — ночь или утро, день или вечер.</span></div>
         <div class="rule-item"><span class="icon">🔴</span><span><b>Вопросы 9–10.</b> Словами: «четверть первого», «половина второго», «без двадцати двенадцать».</span></div>
       </div>
       <p class="rule-note">10 вопросов, шесть ответов, верный — один. За каждый — 10 баллов.</p>
@@ -137,22 +135,21 @@ function digitSvg(char, x) {
   return `<g transform="translate(${x} 0)">${Object.entries(shapes).map(([s, p]) => `<polygon class="seg${lit.includes(s) ? ' lit' : ''}" points="${p}"/>`).join('')}</g>`;
 }
 
+// The electronic clock shows a level's answer: twelve-hour digits at first, then the 24-hour time.
 // Hours without a leading zero, as on real clocks: the first digit stays dark.
-function digitalNode(t) {
-  const [h1, h2] = String(t.h).padStart(2, ' ');
+function digitalNode(level, t) {
+  const [h1, h2] = String(level === 1 ? t.h : hours24(t)).padStart(2, ' ');
   const [m1, m2] = String(t.m).padStart(2, '0');
   const svg = `
-  <svg viewBox="0 0 168 58" aria-hidden="true"><g transform="skewX(-7) translate(8 2)">
+  <svg viewBox="0 0 154 58" aria-hidden="true"><g transform="skewX(-7) translate(8 2)">
     ${digitSvg(h1, 0)}${digitSvg(h2, 36)}
     <circle class="dot" cx="73" cy="17" r="3.6"/><circle class="dot" cx="73" cy="37" r="3.6"/>
     ${digitSvg(m1, 82)}${digitSvg(m2, 118)}
   </g>
-  <text class="half${t.half === 'am' ? ' lit' : ''}" x="160" y="20">AM</text>
-  <text class="half${t.half === 'pm' ? ' lit' : ''}" x="160" y="52">PM</text>
   </svg>`;
   const node = el('div', 'digital');
   node.innerHTML = svg;
-  node.setAttribute('aria-label', withHalf(t));
+  node.setAttribute('aria-label', level === 1 ? digits(t) : digits24(t));
   return node;
 }
 
@@ -190,7 +187,7 @@ function why(t, p) {
   }
   if (p.half !== t.half) {
     const [, emoji, what] = doing(t);
-    reasons.push(`${emoji} ${what[0].toUpperCase() + what.slice(1)} — это ${t.half === 'am' ? 'a.m., до полудня' : 'p.m., после полудня'}.`);
+    reasons.push(`${emoji} ${what[0].toUpperCase() + what.slice(1)} — это ${digits24(t)}, а не ${digits24(p)}.`);
   }
   return reasons.join(' ');
 }
@@ -207,13 +204,13 @@ function deal() {
   });
 }
 
-const answerText = (level, t) => level === 1 ? digits(t) : level === 2 ? withHalf(t) : words(t);
+const answerText = (level, t) => level === 1 ? digits(t) : level === 2 ? digits24(t) : words(t);
 
 function options(item) {
   const { level, t } = item;
   let times;
   if (level === 2) {
-    // Three times, each as a pair of a.m. and p.m., the pairs side by side.
+    // Three times, each as a pair of the night or morning one and the afternoon or evening one (4:40 and 16:40), side by side.
     times = shuffle([t, ...misreadings(t).slice(0, 2)]).flatMap(x => ['am', 'pm'].map(half => ({ ...x, half })));
   } else {
     times = shuffle([t, ...misreadings(t).slice(0, OPTIONS - 1)]);
@@ -221,8 +218,7 @@ function options(item) {
   item.opts = times.map((time, i) => {
     const ok = sameTime(time, t);
     const text = answerText(level, time);
-    // withHalf() ends with the dot of a.m. or p.m., which also ends the sentence.
-    const decoded = level === 3 ? `«${text}» — это ${withHalf(time)} ` : '';
+    const decoded = level === 3 ? `«${text}» — это ${digits24(time)}. ` : '';
     return { time, text, ok, why: ok ? '' : decoded + why(t, time), cls: `lvl-${level}${level === 3 ? ' words' : ''}`, label: [el('span', 'n', i + 1), text] };
   });
   return item.opts;
@@ -232,7 +228,7 @@ let digital;
 
 function question(item) {
   const dials = el('div', 'dials');
-  digital = digitalNode(item.t);
+  digital = digitalNode(item.level, item.t);
   dials.append(analogSvg(item.t), digital);
   return [scene(item.t), dials];
 }
@@ -241,15 +237,15 @@ function question(item) {
 function reveal(item) {
   digital.classList.add('on');
   if (item.level !== 3) return;
-  [...$('answers').children].forEach((btn, i) => btn.append(el('span', 'decode', `= ${withHalf(item.opts[i].time)}`)));
+  [...$('answers').children].forEach((btn, i) => btn.append(el('span', 'decode', `= ${digits24(item.opts[i].time)}`)));
 }
 
 function check(item) {
   const { level, t } = item;
   if (level === 1) return `🕰 ${digits(t)}`;
   const [, emoji] = doing(t);
-  if (level === 2) return `${emoji} ${withHalf(t)}`;
-  return `${emoji} ${words(t)} = ${withHalf(t)}`;
+  if (level === 2) return `${emoji} ${digits24(t)}`;
+  return `${emoji} ${words(t)} = ${digits24(t)}`;
 }
 
 quiz({
@@ -268,7 +264,7 @@ quiz({
   mistake(item, picked) {
     const sub = el('span', 'sub');
     sub.append(el('s', null, picked.text), ` — ${picked.why}`);
-    return ['🕰 Часы показывали ', el('b', null, answerText(item.level, item.t)), item.level === 3 ? ` (${withHalf(item.t)})` : '', sub];
+    return ['🕰 Часы показывали ', el('b', null, answerText(item.level, item.t)), item.level === 3 ? ` (${digits24(item.t)})` : '', sub];
   },
 });
 </script>

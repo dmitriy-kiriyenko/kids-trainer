@@ -57,6 +57,11 @@
   .card .a { color: var(--cyan); }
   .card .b { color: var(--pink); }
   .card span { color: var(--muted); }
+  /* Tucked under the Irregular Verbs card it belongs to. */
+  a.card.speedrun { margin: 8px 0 0 28px; padding: 10px 16px; border-style: dashed; border-color: rgba(255, 210, 63, .5); --medal: clamp(40px, 10vw, 52px); }
+  a.card.speedrun strong { font-size: 1.15rem; color: var(--yellow); }
+  a.card.speedrun:hover { border-color: var(--yellow); }
+  a.card.speedrun + .card { margin-top: 16px; }
 
   /* Empty columns on both sides keep the title centred; the right one holds the best-result medal. */
   a.card { display: grid; grid-template-columns: var(--medal) 1fr var(--medal); align-items: center; gap: 12px; padding: 18px 16px; --medal: clamp(52px, 14vw, 72px); }
@@ -124,6 +129,14 @@
       <div>
         <strong><span class="a">Irregular</span> <span class="b">Verbs</span></strong>
         <span>Неправильные глаголы</span>
+      </div>
+      <div class="best"></div>
+    </a>
+    <!-- Temporary, together with ?speedrun in verbs/index.html. -->
+    <a class="card speedrun" href="verbs/index.html?speedrun" data-game="verbs-speedrun">
+      <div>
+        <strong>🏃 Спидран к понедельнику</strong>
+        <span>Первые 10 глаголов — все в каждой игре</span>
       </div>
       <div class="best"></div>
     </a>

@@ -146,12 +146,12 @@ const LOOKALIKES = [
   ['нуждаться', 'need', 'needed'],
 ].map(([ru, base, past]) => ({ ru, base, past }));
 
-// Temporary, to be removed in the middle of the week: verbs/index.html?speedrun plays only the first ten verbs
-// in alphabetical order, so every one of them comes up in every game. Its records are kept apart.
+// Temporary, to be removed on Wednesday: verbs/index.html?speedrun plays only verbs 11–20 in alphabetical order,
+// so every one of them comes up in every game. Its records are kept apart, also from the earlier 1–10 speedrun.
 const SPEEDRUN = new URLSearchParams(location.search).has('speedrun');
-const POOL = SPEEDRUN ? VERBS.slice().sort((a, b) => a.base.localeCompare(b.base)).slice(0, QUESTIONS) : VERBS;
+const POOL = SPEEDRUN ? VERBS.slice().sort((a, b) => a.base.localeCompare(b.base)).slice(QUESTIONS, 2 * QUESTIONS) : VERBS;
 if (SPEEDRUN) {
-  document.querySelector('.tagline').textContent = '🏃 Спидран к понедельнику: ' + POOL.map(v => v.base).join(', ');
+  document.querySelector('.tagline').textContent = '🏃 Спидран к среде: ' + POOL.map(v => v.base).join(', ');
   document.title += ' — спидран';
 }
 
@@ -220,7 +220,7 @@ function traps(verb) {
 
 
 quiz({
-  id: SPEEDRUN ? 'verbs-speedrun' : 'verbs',
+  id: SPEEDRUN ? 'verbs-speedrun-2' : 'verbs',
   label: 'Как по-английски?',
   keys: 'Клавиши: <b>1</b>–<b>4</b>',
   deal: () => shuffle(POOL.slice()).slice(0, QUESTIONS),
